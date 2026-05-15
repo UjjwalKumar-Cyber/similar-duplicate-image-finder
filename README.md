@@ -1,118 +1,154 @@
+<div align="center">
+
 # Similar Duplicate Image Finder
 
-A beginner-friendly Python tool for macOS that helps clean up messy photo folders by finding similar-looking duplicate images and moving the extras into a separate folder.
+### A colorful, beginner-friendly macOS Python tool for cleaning messy image folders.
 
-I made this for real-life cleanup work: downloaded image collections, client folders, backup drives, social media assets, design references, and all those "same image but slightly edited" files that slowly pile up.
+[![Python](https://img.shields.io/badge/Python-3.9+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![macOS](https://img.shields.io/badge/macOS-Friendly-111111?style=for-the-badge&logo=apple&logoColor=white)](https://www.apple.com/macos/)
+[![Safe](https://img.shields.io/badge/Never-Deletes-2EA44F?style=for-the-badge)](#safety-first)
+[![Made By](https://img.shields.io/badge/Made%20by-Ujjwal%20Kumar-FF6B6B?style=for-the-badge)](#author)
 
-Made by **Ujjwal Kumar**.
+Find similar-looking duplicate images, keep the first copy, and move the extras into a folder you choose.
 
-## What It Does
+</div>
 
-- Asks for your source image folder.
-- Asks where duplicate images should be moved.
-- Lets you choose a similarity level from `1` to `6`.
-- Scans `JPG`, `JPEG`, `PNG`, and `WEBP` files.
-- Uses perceptual image hashing to detect images that look alike.
-- Keeps the first image it finds.
-- Moves similar or duplicate images into your duplicate folder.
-- Never deletes anything.
-- Avoids overwriting files with the same name.
-- Shows progress while it works.
+---
 
-## Why This Is Useful
+## The Idea
 
-This script can help with:
+Image folders get messy fast. Phone backups, downloaded assets, client files, design references, and social media folders often end up with the same image saved again and again.
 
-- Cleaning phone or camera backup folders.
-- Organizing image datasets.
-- Removing repeated downloads.
-- Preparing client folders before delivery.
-- Sorting content for job, freelance, or side hustle projects.
-- Finding similar design references without manually opening every file.
+This tool is built for that exact cleanup job. It asks for two folders, lets you choose how strict the matching should be, then moves duplicate-looking images into a safe destination folder.
 
-It is intentionally simple: run it, drag in folders, choose a strictness level, and let it work.
+No complicated setup. No deleting. No guessing where files went.
 
-## Install
+## Features
 
-Open Terminal and run:
+| Feature | Details |
+| --- | --- |
+| Simple prompts | Drag and drop folders directly into macOS Terminal |
+| Similar image detection | Uses perceptual hashing instead of only filenames |
+| Six matching levels | From almost-exact duplicates to aggressive visual matching |
+| Safe file handling | Moves duplicates, never deletes them |
+| No overwrites | Renames moved files like `photo (1).jpg` when needed |
+| Progress bar | Shows live progress while scanning |
+| Beginner friendly | Clear messages, errors, and final summary |
+
+## Quick Start
+
+Install the required packages:
 
 ```bash
 pip3 install pillow imagehash tqdm
 ```
 
-## Run
-
-From the project folder:
+Run the script:
 
 ```bash
 python3 find_similar_duplicate_images.py
 ```
 
-You can also run it directly:
+Or run it directly:
 
 ```bash
 ./find_similar_duplicate_images.py
 ```
 
+## What It Looks Like
+
+```text
+==========================================================
+  Similar Duplicate Image Finder
+  Clean image folders without deleting anything
+==========================================================
+
+[1] Pick the folder to scan
+Enter or drag-and-drop the SOURCE folder path:
+
+[2] Pick where duplicates should be moved
+Enter or drag-and-drop the DUPLICATES destination folder path:
+
+[3] Choose how strict the matching should be
++-------+---------------------------------------------------+
+| Scale | Meaning                                           |
++-------+---------------------------------------------------+
+|   1   | very strict, almost exact duplicates only         |
+|   2   | strict similar images                             |
+|   3   | moderately similar                                |
+|   4   | similar-looking                                   |
+|   5   | aggressive similar detection                      |
+|   6   | very aggressive, may catch different images too   |
++-------+---------------------------------------------------+
+```
+
 ## Similarity Scale
 
-When the script starts, it asks you to choose a number from `1` to `6`:
+| Scale | Best For | Behavior |
+| --- | --- | --- |
+| `1` | Careful cleanup | Almost exact duplicates only |
+| `2` | Normal duplicate cleanup | Strict similar image detection |
+| `3` | Photo folders | Moderately similar images |
+| `4` | Design and asset folders | Similar-looking files |
+| `5` | Heavy cleanup | Aggressive detection |
+| `6` | Manual review workflows | Very aggressive, may catch different images too |
 
-| Scale | Meaning |
-| --- | --- |
-| `1` | Very strict, almost exact duplicates only |
-| `2` | Strict similar images |
-| `3` | Moderately similar |
-| `4` | Similar-looking |
-| `5` | Aggressive similar detection |
-| `6` | Very aggressive, may catch different images too |
+For important work, start with `1` or `2`. For messy folders where you plan to review the moved files, try `4` or `5`.
 
-Start with `1` or `2` if you want to be careful. Use `4`, `5`, or `6` only when you are okay reviewing the moved files afterward.
+## Supported Files
+
+```text
+.jpg
+.jpeg
+.png
+.webp
+```
 
 ## How It Works
 
-The script uses perceptual hashing, which compares how images look instead of only checking file names or file sizes.
+The script uses perceptual hashing, which compares how images look instead of only checking filenames or file sizes.
 
-It uses:
+It combines:
 
-- `pHash` for image structure.
+- `pHash` for structure and visual layout.
 - `colorhash` for color similarity.
 - average color distance as an extra safety check.
 
-That means it can catch images that are resized, recompressed, or slightly changed, while still trying to avoid moving completely different images.
+That makes it useful for images that were resized, recompressed, downloaded twice, or slightly edited.
 
-## Safety Notes
+## Safety First
 
-- The script moves files. It does not delete them.
-- The duplicate destination folder should not be inside the source folder.
-- If a duplicate filename already exists, the script creates a safe name like `photo (1).jpg`.
-- After using aggressive levels, check the duplicate folder before deleting anything yourself.
+This project is designed to be safe for everyday use:
 
-## Example
+- It never deletes images.
+- It keeps the first matching image in place.
+- It moves later similar images into your duplicate folder.
+- It blocks using a duplicate folder inside the source folder.
+- It avoids overwriting files with the same name.
+
+You stay in control. After the script finishes, review the duplicate folder before manually deleting anything.
+
+## Good Use Cases
+
+- Cleaning old phone backups.
+- Organizing image downloads.
+- Preparing freelance or client image folders.
+- Sorting design references.
+- Cleaning image datasets.
+- Building a useful portfolio project for job or side hustle work.
+
+## Project Files
 
 ```text
-Similar-Looking Duplicate Image Finder
---------------------------------------
-Enter or drag-and-drop the SOURCE folder path:
-Enter or drag-and-drop the DUPLICATES destination folder path:
-
-Choose a similarity scale:
-  1 = very strict, almost exact duplicates only
-  2 = strict similar images
-  3 = moderately similar
-  4 = similar-looking
-  5 = aggressive similar detection
-  6 = very aggressive, may catch different images too
+similar-duplicate-image-finder/
+├── find_similar_duplicate_images.py
+├── requirements.txt
+├── README.md
+└── .gitignore
 ```
-
-At the end, it prints:
-
-- total images scanned
-- total images moved
-- duplicate destination folder
 
 ## Author
 
 Built and maintained by **Ujjwal Kumar**.
 
-This is a practical utility project made to save time during image cleanup, portfolio work, freelance tasks, and everyday file organization.
+This is a practical utility project made for real cleanup work, portfolio building, and everyday file organization.

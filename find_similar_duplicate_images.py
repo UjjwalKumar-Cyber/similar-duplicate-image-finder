@@ -43,6 +43,19 @@ ImageFile.LOAD_TRUNCATED_IMAGES = True
 
 SUPPORTED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
+USE_COLOR = sys.stdout.isatty()
+COLORS = {
+    "cyan": "\033[96m",
+    "blue": "\033[94m",
+    "green": "\033[92m",
+    "yellow": "\033[93m",
+    "red": "\033[91m",
+    "magenta": "\033[95m",
+    "bold": "\033[1m",
+    "dim": "\033[2m",
+    "reset": "\033[0m",
+}
+
 # imagehash.phash returns a 64-bit hash by default. A lower threshold is stricter.
 # colorhash adds a second perceptual check so flat images with different colors
 # are not treated as duplicates just because their structure is identical.
@@ -54,6 +67,47 @@ SIMILARITY_THRESHOLDS = {
     5: {"phash": 16, "colorhash": 4, "color_distance": 85},
     6: {"phash": 22, "colorhash": 6, "color_distance": 130},
 }
+
+SCALE_LABELS = {
+    1: "very strict, almost exact duplicates only",
+    2: "strict similar images",
+    3: "moderately similar",
+    4: "similar-looking",
+    5: "aggressive similar detection",
+    6: "very aggressive, may catch different images too",
+}
+
+
+def colorize(text: str, color: str) -> str:
+    if not USE_COLOR:
+        return text
+    return f"{COLORS[color]}{text}{COLORS['reset']}"
+
+
+def print_header() -> None:
+    line = "=" * 58
+    print()
+    print(colorize(line, "cyan"))
+    print(colorize("  Similar Duplicate Image Finder", "bold"))
+    print(colorize("  Clean image folders without deleting anything", "green"))
+    print(colorize(line, "cyan"))
+
+
+def print_step(number: int, text: str) -> None:
+    print()
+    print(colorize(f"[{number}] {text}", "cyan"))
+
+
+def print_success(text: str) -> None:
+    print(colorize(text, "green"))
+
+
+def print_warning(text: str) -> None:
+    print(colorize(text, "yellow"))
+
+
+def print_error(text: str) -> None:
+    print(colorize(text, "red"))
 
 
 def clean_dragged_path(raw_path: str) -> Optional[Path]:
@@ -83,50 +137,51 @@ def ask_for_folder(prompt: str, must_exist: bool) -> Path:
         folder = clean_dragged_path(input(prompt))
 
         if folder is None:
-            print("Please enter or drag-and-drop a folder path.")
+            print_warning("Please enter or drag-and-drop a folder path.")
             continue
 
         if must_exist:
             if folder.is_dir():
                 return folder
-            print(f"That folder does not exist:\n{folder}")
+            print_error(f"That folder does not exist:\n{folder}")
             continue
 
         try:
             folder.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
-            print(f"Could not create or access that folder:\n{folder}\nReason: {exc}")
+            print_error(f"Could not create or access that folder:\n{folder}\nReason: {exc}")
             continue
 
         if folder.is_dir():
             return folder
 
-        print(f"That path is not a folder:\n{folder}")
+        print_error(f"That path is not a folder:\n{folder}")
 
 
 def ask_for_similarity_scale() -> tuple[int, dict[str, int]]:
-    print("\nChoose a similarity scale:")
-    print("  1 = very strict, almost exact duplicates only")
-    print("  2 = strict similar images")
-    print("  3 = moderately similar")
-    print("  4 = similar-looking")
-    print("  5 = aggressive similar detection")
-    print("  6 = very aggressive, may catch different images too")
+    print_step(3, "Choose how strict the matching should be")
+    print(colorize("+-------+---------------------------------------------------+", "magenta"))
+    print(colorize("| Scale | Meaning                                           |", "magenta"))
+    print(colorize("+-------+---------------------------------------------------+", "magenta"))
+    for scale, label in SCALE_LABELS.items():
+        print(f"|   {scale}   | {label:<49} |")
+    print(colorize("+-------+---------------------------------------------------+", "magenta"))
 
     while True:
         choice = input("\nType a number from 1 to 6: ").strip()
         try:
             scale = int(choice)
         except ValueError:
-            print("Please type a whole number from 1 to 6.")
+            print_warning("Please type a whole number from 1 to 6.")
             continue
 
         thresholds = SIMILARITY_THRESHOLDS.get(scale)
         if thresholds is None:
-            print("Please choose a number from 1 to 6.")
+            print_warning("Please choose a number from 1 to 6.")
             continue
 
-        print("Using perceptual hash thresholds:")
+        print_success(f"Selected scale {scale}: {SCALE_LABELS[scale]}")
+        print(colorize("Using perceptual hash thresholds:", "dim"))
         print(f"  pHash structure threshold: {thresholds['phash']}")
         print(f"  color hash threshold: {thresholds['colorhash']}")
         return scale, thresholds
@@ -191,7 +246,7 @@ def move_similar_images(
             )
         except (OSError, UnidentifiedImageError, ValueError) as exc:
             unreadable_count += 1
-            tqdm.write(f"Skipping unreadable image: {image_path} ({exc})")
+            tqdm.write(colorize(f"Skipping unreadable image: {image_path} ({exc})", "yellow"))
             continue
 
         match = None
@@ -221,68 +276,78 @@ def move_similar_images(
         try:
             shutil.move(str(image_path), str(destination_path))
             moved_count += 1
-            tqdm.write(f"Moved duplicate: {image_path.name} -> {destination_path}")
+            tqdm.write(
+                colorize(f"Moved duplicate: {image_path.name} -> {destination_path}", "green")
+            )
         except OSError as exc:
-            tqdm.write(f"Could not move {image_path}: {exc}")
+            tqdm.write(colorize(f"Could not move {image_path}: {exc}", "red"))
 
     if unreadable_count:
-        print(f"\nSkipped unreadable images: {unreadable_count}")
+        print_warning(f"\nSkipped unreadable images: {unreadable_count}")
 
     return len(image_paths), moved_count
 
 
 def main() -> int:
-    print("\nSimilar-Looking Duplicate Image Finder")
-    print("--------------------------------------")
-    print("Install requirements first if needed:")
+    print_header()
+    print(colorize("Install requirements first if needed:", "bold"))
     print("    pip3 install pillow imagehash tqdm")
-    print("\nTip: On macOS, you can drag a folder into Terminal to paste its path.")
+    print(colorize("\nTip: On macOS, drag a folder into Terminal to paste its path.", "dim"))
 
+    print_step(1, "Pick the folder to scan")
     source_folder = ask_for_folder(
         "Enter or drag-and-drop the SOURCE folder path: ",
         must_exist=True,
     )
+    print_success(f"Source folder: {source_folder}")
+
+    print_step(2, "Pick where duplicates should be moved")
     duplicates_folder = ask_for_folder(
         "Enter or drag-and-drop the DUPLICATES destination folder path: ",
         must_exist=False,
     )
+    print_success(f"Duplicates folder: {duplicates_folder}")
 
     if source_folder == duplicates_folder:
-        print("\nThe source folder and duplicates folder must be different.")
+        print_error("\nThe source folder and duplicates folder must be different.")
         return 1
 
     if duplicates_folder in source_folder.parents:
-        print("\nThe duplicates folder cannot be a parent of the source folder.")
-        print("Please choose a separate destination folder.")
+        print_error("\nThe duplicates folder cannot be a parent of the source folder.")
+        print_warning("Please choose a separate destination folder.")
         return 1
 
     if duplicates_folder == source_folder or source_folder in duplicates_folder.parents:
-        print("\nThe duplicates folder cannot be inside the source folder.")
-        print("Please choose a separate destination folder so moved files are not rescanned.")
+        print_error("\nThe duplicates folder cannot be inside the source folder.")
+        print_warning("Please choose a separate destination folder so moved files are not rescanned.")
         return 1
 
     _, thresholds = ask_for_similarity_scale()
 
-    print("\nScanning for JPG, JPEG, PNG, and WEBP images...")
+    print_step(4, "Scan and compare images")
+    print("Looking for JPG, JPEG, PNG, and WEBP files...")
     image_paths = find_images(source_folder)
 
     if not image_paths:
-        print("\nNo supported images found in the source folder.")
+        print_warning("\nNo supported images found in the source folder.")
         print(f"Source folder: {source_folder}")
         return 0
 
-    print(f"Found {len(image_paths)} image(s). Starting comparison...\n")
+    print_success(f"Found {len(image_paths)} image(s). Starting comparison...\n")
     total_scanned, total_moved = move_similar_images(
         image_paths=image_paths,
         duplicates_folder=duplicates_folder,
         thresholds=thresholds,
     )
 
-    print("\nDone.")
-    print(f"Total images scanned: {total_scanned}")
-    print(f"Total images moved: {total_moved}")
+    print()
+    print(colorize("=" * 58, "cyan"))
+    print_success("Done.")
+    print(f"Total images scanned: {colorize(str(total_scanned), 'bold')}")
+    print(f"Total images moved: {colorize(str(total_moved), 'bold')}")
     print(f"Duplicate destination folder: {duplicates_folder}")
-    print("\nNo files were deleted.")
+    print_success("No files were deleted.")
+    print(colorize("=" * 58, "cyan"))
 
     return 0
 
